@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Expenses — BudgetTrack{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+    <!-- Add expense form -->
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-1"></i>Add Expense</h6>
+            <form method="POST" id="expenseForm">
+                <div class="mb-3">
+                    <label class="form-label">Amount ($)</label>
+                    <input type="number" name="amount" class="form-control" step="0.01" min="0.01"
+                           placeholder="0.00" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select name="category" id="categorySelect" class="form-select"
+                            onchange="toggleCustom(this)" required>
+                        <option value="">— Select —</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3" id="customCatDiv" style="display:none;">
+                    <label class="form-label text-muted small">
+                        New category name
+                        <span class="text-muted">(leave blank to use "Other")</span>
+                    </label>
+                    <input type="text" name="custom_category" id="customCatInput"
+                           class="form-control" placeholder="e.g. Pet Care">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description <span class="text-muted">(optional)</span></label>
+                    <input type="text" name="description" class="form-control" placeholder="e.g. Groceries">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="date" class="form-control" id="dateInput">
+                </div>
+                <button type="submit" class="btn btn-dark w-100">
+                    <i class="bi bi-plus me-1"></i>Add Expense
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Expenses table -->
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-list-ul me-1"></i>All Expenses
+                <span class="badge bg-secondary ms-1">{{ expenses|length }}</span>
+            </h6>
+            {% if expenses %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in expenses %}
+                        <tr>
+                            <td class="text-muted small">{{ e.date }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ e.category }}</span></td>
+                            <td class="text-muted small">{{ e.description or '—' }}</td>
+                            <td class="text-end fw-semibold">${{ "%.2f"|format(e.amount) }}</td>
+                            <td class="text-end">
+                                <form method="POST" action="{{ url_for('delete_expense', expense_id=e.id) }}"
+                                      onsubmit="return confirm('Delete this expense?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-4">
+                <i class="bi bi-receipt fs-1 d-block mb-2"></i>
+                No expenses yet. Add your first one.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Default date to today
+    document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+
+    function toggleCustom(sel) {
+        const div = document.getElementById('customCatDiv');
+        const input = document.getElementById('customCatInput');
+        if (sel.value === 'Other') {
+            div.style.display = 'block';
+        } else {
+            div.style.display = 'none';
+            input.value = '';
+        }
+    }
+</script>
+{% endblock %}

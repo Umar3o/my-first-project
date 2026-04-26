@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Supervisors — BudgetTrack{% endblock %}
+
+{% block content %}
+<h5 class="fw-bold mb-4"><i class="bi bi-people me-2"></i>Supervisors</h5>
+
+<div class="row g-4">
+
+    <!-- My supervisors (people who can view MY data) -->
+    <div class="col-md-6">
+        <div class="card p-4 h-100">
+            <h6 class="fw-bold mb-1">My Supervisors</h6>
+            <p class="text-muted small mb-3">These users can view your full dashboard.</p>
+            {% if my_supervisors %}
+            <ul class="list-group list-group-flush">
+                {% for u in my_supervisors %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-person me-2 text-muted"></i>{{ u.username }}</span>
+                    <form method="POST" onsubmit="return confirm('Remove {{ u.username }} as supervisor?')">
+                        <input type="hidden" name="action" value="remove">
+                        <input type="hidden" name="supervisor_id" value="{{ u.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger border-0">
+                            <i class="bi bi-person-dash"></i> Remove
+                        </button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="text-muted small py-2">
+                <i class="bi bi-info-circle me-1"></i>No supervisors added yet.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Accounts I supervise (users whose data I can view) -->
+    <div class="col-md-6">
+        <div class="card p-4 h-100">
+            <h6 class="fw-bold mb-1">Accounts I Supervise</h6>
+            <p class="text-muted small mb-3">You can view these users' dashboards.</p>
+            {% if supervised %}
+            <ul class="list-group list-group-flush">
+                {% for u in supervised %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-person me-2 text-muted"></i>{{ u.username }}</span>
+                    <a href="{{ url_for('view_user', username=u.username) }}"
+                       class="btn btn-sm btn-outline-dark border-0">
+                        <i class="bi bi-eye"></i> View Dashboard
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="text-muted small py-2">
+                <i class="bi bi-info-circle me-1"></i>You haven't been added as a supervisor by anyone yet.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Search and add a supervisor -->
+    <div class="col-12">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-1">Add a Supervisor</h6>
+            <p class="text-muted small mb-3">
+                Search for a user by username and grant them view-only access to your account.
+            </p>
+            <form method="POST" class="row g-2 align-items-end">
+                <input type="hidden" name="action" value="search">
+                <div class="col-sm-8 col-md-6">
+                    <input type="text" name="username" class="form-control"
+                           placeholder="Search by username..."
+                           value="{{ search_query or '' }}">
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-dark">
+                        <i class="bi bi-search me-1"></i>Search
+                    </button>
+                </div>
+            </form>
+
+            {% if search_results is defined and search_results %}
+            <hr>
+            <h6 class="small text-muted mb-2">Results for "{{ search_query }}"</h6>
+            <ul class="list-group list-group-flush">
+                {% for u in search_results %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-person me-2 text-muted"></i>{{ u.username }}</span>
+                    {% set already = my_supervisors | selectattr('id', 'equalto', u.id) | list %}
+                    {% if already %}
+                    <span class="badge bg-success">Already a supervisor</span>
+                    {% else %}
+                    <form method="POST">
+                        <input type="hidden" name="action" value="add">
+                        <input type="hidden" name="supervisor_id" value="{{ u.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-person-plus me-1"></i>Add as Supervisor
+                        </button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% elif search_query %}
+            <p class="text-muted small mt-3 mb-0">No users found matching "{{ search_query }}".</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

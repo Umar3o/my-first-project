@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Register — BudgetTrack{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-sm-10 col-md-6 col-lg-4">
+        <div class="card p-4">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus fs-1 text-dark"></i>
+                <h4 class="mt-2 fw-bold">Create Account</h4>
+                <p class="text-muted small">Start tracking your budget</p>
+            </div>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username" class="form-control" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" required minlength="6">
+                </div>
+                <button type="submit" class="btn btn-dark w-100">Create Account</button>
+            </form>
+            <hr>
+            <p class="text-center mb-0 small">
+                Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

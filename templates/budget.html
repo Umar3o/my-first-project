@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Budget — BudgetTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-piggy-bank me-2"></i>Monthly Budget</h5>
+    <span class="badge bg-secondary fs-6">{{ month_name }} {{ year }}</span>
+</div>
+
+<div class="row g-4">
+
+    <!-- Set budget form -->
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">Set Budget Limit</h6>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select name="category" id="categorySelect" class="form-select"
+                            onchange="toggleCustom(this)" required>
+                        <option value="">— Select —</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3" id="customCatDiv" style="display:none;">
+                    <label class="form-label text-muted small">
+                        New category name
+                        <span class="text-muted">(leave blank to use "Other")</span>
+                    </label>
+                    <input type="text" name="custom_category" id="customCatInput"
+                           class="form-control" placeholder="e.g. Pet Care">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Monthly Limit ($)</label>
+                    <input type="number" name="limit" class="form-control"
+                           step="0.01" min="0.01" placeholder="0.00" required>
+                </div>
+                <button type="submit" class="btn btn-dark w-100">
+                    <i class="bi bi-check2 me-1"></i>Save Budget
+                </button>
+            </form>
+            <p class="text-muted small mt-3 mb-0">
+                <i class="bi bi-info-circle me-1"></i>
+                Saving a budget for an existing category will update it.
+            </p>
+        </div>
+    </div>
+
+    <!-- Current budgets -->
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">
+                Current Budgets
+                <span class="badge bg-secondary ms-1">{{ budgets|length }}</span>
+            </h6>
+            {% if budgets %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-end">Monthly Limit</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in budgets %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ b.category }}</span></td>
+                            <td class="text-end fw-semibold">${{ "%.2f"|format(b.monthly_limit) }}</td>
+                            <td class="text-end">
+                                <form method="POST" action="{{ url_for('delete_budget', budget_id=b.id) }}"
+                                      onsubmit="return confirm('Remove this budget?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-4">
+                <i class="bi bi-piggy-bank fs-1 d-block mb-2"></i>
+                No budgets set for {{ month_name }}. Add one to track your spending.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleCustom(sel) {
+        const div = document.getElementById('customCatDiv');
+        const input = document.getElementById('customCatInput');
+        if (sel.value === 'Other') {
+            div.style.display = 'block';
+        } else {
+            div.style.display = 'none';
+            input.value = '';
+        }
+    }
+</script>
+{% endblock %}

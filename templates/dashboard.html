@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — BudgetTrack{% endblock %}
+
+{% block content %}
+
+{% if not is_own %}
+<div class="alert alert-info d-flex align-items-center justify-content-between">
+    <span>
+        <i class="bi bi-eye me-2"></i>
+        Viewing <strong>{{ target_user.username }}</strong>'s dashboard (read-only)
+    </span>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-dark">
+        <i class="bi bi-arrow-left me-1"></i>My Dashboard
+    </a>
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="mb-0 fw-bold">
+        {% if is_own %}My Dashboard{% else %}{{ target_user.username }}'s Dashboard{% endif %}
+    </h5>
+    <span class="badge bg-secondary fs-6">{{ month_name }} {{ year }}</span>
+</div>
+
+<!-- Summary card -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card p-3 text-center">
+            <p class="text-muted small mb-1">Total Spent This Month</p>
+            <h3 class="fw-bold mb-0">${{ "%.2f"|format(total_spent) }}</h3>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card p-3 text-center">
+            <p class="text-muted small mb-1">Transactions</p>
+            <h3 class="fw-bold mb-0">{{ recent_expenses|length }}</h3>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card p-3 text-center">
+            <p class="text-muted small mb-1">Categories Used</p>
+            <h3 class="fw-bold mb-0">{{ pie_labels|length }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Pie chart -->
+    <div class="col-md-5">
+        <div class="card p-4 h-100">
+            <h6 class="fw-bold mb-3">Spending by Category</h6>
+            {% if pie_labels %}
+            <div class="chart-container">
+                <canvas id="pieChart"></canvas>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-pie-chart fs-1 d-block mb-2"></i>
+                No expenses recorded this month.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Budget vs Actual -->
+    <div class="col-md-7">
+        <div class="card p-4 h-100">
+            <h6 class="fw-bold mb-3">Budget vs Actual</h6>
+            {% if budget_categories %}
+            <div class="chart-container">
+                <canvas id="budgetChart"></canvas>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-bar-chart fs-1 d-block mb-2"></i>
+                No budgets set for this month.
+                {% if is_own %}
+                <div class="mt-2">
+                    <a href="{{ url_for('budget') }}" class="btn btn-sm btn-outline-dark">Set a Budget</a>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent expenses -->
+<div class="card p-4">
+    <h6 class="fw-bold mb-3">Recent Expenses — {{ month_name }} {{ year }}</h6>
+    {% if recent_expenses %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in recent_expenses %}
+                <tr>
+                    <td class="text-muted small">{{ e.date }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ e.category }}</span></td>
+                    <td class="text-muted small">{{ e.description or '—' }}</td>
+                    <td class="text-end fw-semibold">${{ "%.2f"|format(e.amount) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if is_own %}
+    <div class="mt-3">
+        <a href="{{ url_for('expenses') }}" class="btn btn-sm btn-outline-secondary">
+            View all expenses
+        </a>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="text-muted mb-0">No expenses this month.</p>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if pie_labels %}
+<script>
+const CHART_COLORS = [
+    '#FF6384','#36A2EB','#FFCE56','#4BC0C0','#9966FF',
+    '#FF9F40','#C9CBCF','#7BC8A4','#E7636E','#45B6FE'
+];
+
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+    type: 'pie',
+    data: {
+        labels: {{ pie_labels | tojson }},
+        datasets: [{
+            data: {{ pie_data | tojson }},
+            backgroundColor: CHART_COLORS.slice(0, {{ pie_labels|length }}),
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 12 } },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` $${ctx.parsed.toFixed(2)}`
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+
+{% if budget_categories %}
+<script>
+const budgetCtx = document.getElementById('budgetChart').getContext('2d');
+new Chart(budgetCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ budget_categories | tojson }},
+        datasets: [
+            {
+                label: 'Budget',
+                data: {{ budget_limits | tojson }},
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            },
+            {
+                label: 'Actual',
+                data: {{ budget_actuals | tojson }},
+                backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                borderColor: 'rgba(255, 99, 132, 1)',
+                borderWidth: 1
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: val => '$' + val
+                }
+            }
+        },
+        plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
